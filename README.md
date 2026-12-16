@@ -1,20 +1,22 @@
 # darnit-check-lab
 
-A small Python tool that tests whether compliance checks give false passes.
-It runs two checks, **security policy** and **license**, against example
-repositories and reports where the verdicts are wrong.
+A small Python experiment that tests whether compliance checks give false passes. It was
+built for a Darnit mentorship application (OpenSSF, LFX); it is not part of Darnit or a
+replacement for it.
 
-## Run
+## Why
 
-```sh
-python -m checklab.runner          # checks with verdict rules
-python -m checklab.runner --naive  # naive file-exists checks (before)
-pytest
+A check that only asks whether a file exists can report compliance that the
+file does not support. For example, `examples/lic-not-mit/LICENSE` says:
+
+```
+This project does not use the MIT License. Ask the maintainer for the current terms.
 ```
 
-No dependencies beyond Python and pytest.
+The naive file-exists check returns PASS because a `LICENSE` file exists.
+The file gives no license at all.
 
-## What the checks do
+## What it checks
 
 Each check takes a repository path and returns a `Result` with a `verdict`
 (`PASS`, `FAIL` or `UNKNOWN`) and short `evidence`.
@@ -23,113 +25,96 @@ Each check takes a repository path and returns a `Result` with a `verdict`
 | --- | --- | --- |
 | File missing | FAIL | FAIL |
 | File empty | FAIL | FAIL |
-| Only a heading or TODO | FAIL | FAIL |
-| Real content the check can confirm | PASS: names a reporting way, such as an email or advisory link | PASS: matches known MIT or Apache-2.0 text |
-| Real content it cannot confirm | UNKNOWN | UNKNOWN |
+| Only headings, rules or TODO markers | FAIL | FAIL |
+| Text the check can confirm | PASS: names a reporting email or advisory link that is not negated in the same sentence | PASS: contains key phrases of MIT or Apache-2.0 text |
+| Real text the check cannot confirm | UNKNOWN | UNKNOWN |
 
-The example repositories live in `examples/`. Expected verdicts are in
-`checklab/runner.py`. A false pass is a `PASS` where the expected verdict is
-`FAIL` or `UNKNOWN`.
+The security check looks for `SECURITY.md`, `SECURITY.txt`, `SECURITY.rst`
+or `.github/SECURITY.md`. The license check looks for common license file
+names such as `LICENSE`, `LICENSE.md`, `COPYING` and `LICENCE`.
 
-## Before and after
+## Quickstart
 
-The naive version only asks whether the file exists.
+```sh
+git clone https://github.com/Shivala-08/darnit-check-lab.git
+cd darnit-check-lab
+python -m pip install pytest
+pytest -q
+python -m checklab.runner
+python -m checklab.runner --naive
+```
 
-| Version | Correct verdicts | False passes | Other wrong |
+## Example output
+
+Excerpt from `python -m checklab.runner` (rows omitted):
+
+```
+darnit-check-lab report (checks with verdict rules)
+
+case                 check            expected  verdict   evidence
+--------------------------------------------------------------------------------------------
+sec-missing          security-policy  FAIL      FAIL      no SECURITY.md file found
+sec-email            security-policy  PASS      PASS      SECURITY.md names a reporting way: email security@example.com
+sec-negated-email    security-policy  UNKNOWN   UNKNOWN   SECURITY.md mentions a contact, but it is negated or not a reporting way
+lic-not-mit          license          UNKNOWN   UNKNOWN   LICENSE has text, but it does not match MIT or Apache-2.0
+
+Total cases: 14
+Correct verdicts: 14
+False passes: 0
+Other wrong verdicts: 0
+```
+
+## Results
+
+Both versions can be run against the same 14 example repositories.
+A false pass is a `PASS` where the expected verdict is `FAIL` or `UNKNOWN`.
+
+| Version | Correct verdicts | False passes | Other wrong verdicts |
 | --- | --- | --- | --- |
-| Naive file-exists | 6 / 14 | 8 | 0 |
+| Naive file-exists checks (`--naive`) | 6 / 14 | 8 | 0 |
 | Checks with verdict rules | 14 / 14 | 0 | 0 |
 
-The naive version gave a false pass on every empty, TODO-only and
-unconfirmed file, for example an empty `SECURITY.md` and a `LICENSE` that
-says the project does not use the MIT License.
-
-## One case that fooled a check
+## A case that fooled it
 
 `examples/sec-negated-email/SECURITY.md` says:
 
 ```
-Do not email security@example.com. This address is for press only and we do
-not accept vulnerability reports this way.
+Do not email security@example.com. This address is for press only and we do not accept vulnerability reports this way.
 ```
 
-The naive file-exists check passes it because the file exists. A check that
-only looks for an email address also passes it, because an address is
-present. The verdict rules reject an address when the same sentence negates
-it, so this file gets `UNKNOWN`, not `PASS`.
+The naive check returns PASS because the file exists. An address is
+present, so matching only for an email pattern is not enough. The current
+check rejects a contact when the same sentence contains a negation word
+such as "do not", "never" or "not". This file now gets UNKNOWN.
 
-`examples/lic-not-mit/LICENSE` does the same for the license check: it names
-the MIT License but contains no license text, so it gets `UNKNOWN`.
+The license check uses the same idea: it does not trust the name "MIT". It
+requires key phrases of the MIT text, so `lic-not-mit` gets UNKNOWN.
 
-## One limit that remains
+## Known limits
 
-The checks read text, not meaning, and they only check that a reporting way
-is named. A file can name an email address and still be wrong or useless:
-for example, an address that no longer works, or a sentence such as "Email
-security@example.com, but we do not monitor it." The negation rule only sees
-words in the same sentence, so a later sentence can cancel the contact and
-the check still returns `PASS`. In the same way, the license check matches
-key phrases of MIT and Apache-2.0 text, so a license with an extra
-restrictive clause can still pass. A `PASS` means "worth a human look", not
-"legally safe".
+- The negation rule only reads the same sentence. A later sentence can
+  cancel the contact, and the check still returns PASS.
+- The check tests the shape of an email address or advisory link. It cannot
+  tell whether the contact works or is monitored.
+- The license check matches key phrases, not the full license. A modified
+  license that keeps those phrases and adds a restriction can still pass.
+- The checks read only a fixed list of file names.
 
-## Darnit baseline audit
+## Project structure
 
-Before writing the checks, Darnit 0.1.1 was installed from source and run on
-`the-return-of-npm`:
-
-```sh
-uv tool install git+https://github.com/darnitdevorg/darnit
-darnit audit /path/to/the-return-of-npm
+```
+checklab/checks.py     the checks, naive checks and Result type
+checklab/runner.py     cases, report and --naive mode
+examples/              14 small example repositories
+tests/test_checks.py   tests for the checks, naive checks and report
+plugin/                optional Darnit plugin for the security-policy check
+darnit-check-lab PRD and TRD.md
 ```
 
-Result: `Total: 64 | Pass: 11 | Fail: 15 | Warn: 15 | N/A: 0 | Error: 3 | Pending: 20`.
+## What I learned
 
-What this showed:
-
-- `OSPS-VM-02.01` (HasSecurityPolicy) failed: none of the required files
-  were found, because the repository has no `SECURITY.md`. This is a true
-  fail, not a false pass.
-- `OSPS-LE-03.01` (license file) passed: the repository has a `LICENSE`
-  file. This check is a pattern match on file content, so a file with the
-  wrong text could still pass. This is the kind of gap `checklab` tests.
-- 15 checks failed for missing files or branch protection settings, 15 gave
-  warnings for manual review, 3 gave errors (`zizmor` not installed, and
-  GitHub auth missing the `read:user` scope), and 20 were pending because
-  they need an LLM consultation.
-
-## Darnit plugin (stretch goal)
-
-The `plugin/` directory ports the security-policy check into a Darnit
-framework called `checklab`. The Darnit repository has no
-`packages/darnit-example`, so the plugin is based on `packages/darnit-hello`.
-
-- One control: `CL-01.01 SecurityPolicyReporting`.
-- A custom sieve handler, `security_policy`, uses the same verdict rules as
-  `checklab/checks.py`.
-- `UNKNOWN` becomes `INCONCLUSIVE` and falls through to a manual step, which
-  Darnit reports as `WARN`.
-
-Install the plugin from GitHub into the Python that has Darnit:
-
-```sh
-uv tool install "git+https://github.com/darnitdevorg/darnit"
-uv pip install --python "$(dirname "$(readlink ~/.local/bin/darnit)")/python" \
-  "darnit-checklab @ git+https://github.com/Shivala-08/darnit-check-lab.git#subdirectory=plugin"
-cd /tmp   # avoid the local checklab/ folder name when using --framework checklab
-darnit plan --framework checklab
-darnit audit --framework checklab /path/to/the-return-of-npm
-```
-
-For a local checkout, use `-e plugin` in place of the GitHub URL.
-
-Observed results:
-
-| Repository | Result |
-| --- | --- |
-| `the-return-of-npm` | `CL-01.01: FAIL - no SECURITY.md file found` |
-| `examples/sec-email` | `CL-01.01: PASS - SECURITY.md names a reporting way: email security@example.com` |
-| `examples/sec-negated-email` | `CL-01.01: WARN - SECURITY.md mentions a contact, but it is negated or not a reporting way` |
-
-Run `pytest plugin/tests` with a Python that has Darnit installed. The plugin
-tests skip when `darnit` is not importable.
+A file-exists check is easy to write and gives many false passes. Checking
+the file content is not enough: a file can name an email address and still
+say not to use it. I learned to write example cases first, because they show
+which rules are missing. Short evidence strings made wrong verdicts easy to
+check, and UNKNOWN is more useful than a false PASS.
