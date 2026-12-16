@@ -98,9 +98,9 @@ GitHub Actions runs the root tests and both runner modes on Python 3.11 and
 `plugin/` is an experimental Darnit adapter. Its wheel includes `checklab`.
 It adds `CL-01.01 SecurityPolicyReporting` and `CL-02.01 CanonicalLicenseText`.
 It maps PASS to PASS, FAIL to FAIL, and UNKNOWN to INCONCLUSIVE, then offers
-a manual step. It was verified from a built wheel in a fresh environment with
-`darnit-core 0.1.1`, with a verification warning noted in `plugin/README.md`.
-A fresh GitHub URL install still needs a re-check after pushing.
+a manual step. A fresh GitHub URL install at commit `af91740` matched the
+expected result on all 36 examples. It still shows a verification warning
+noted in `plugin/README.md`.
 
 ## Limitations
 
@@ -115,4 +115,4 @@ A fresh GitHub URL install still needs a re-check after pushing.
 
 - `docs/shared-testing-toolkit.md`: design proposal for a shared corpus toolkit.
 - `docs/corpus-results.md`: corpus commands, labels and Baseline differences.
-- `docs/upstream-issue-le-03-01.md`: draft upstream issue, not posted yet.
+- `docs/upstream-issue-le-03-01.md`: posted upstream issue #1207.

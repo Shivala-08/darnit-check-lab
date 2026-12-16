@@ -27,9 +27,11 @@ wheel:
 - `pytest plugin/tests -q` gives 23 passed in the existing Darnit tool
   environment.
 
-A fresh GitHub URL install must be repeated after these changes are pushed.
-The Darnit corpus runner measured both controls on all 36 examples offline:
-see `docs/corpus-results.md`.
+A fresh GitHub URL install was tested on 16 December 2026 from commit
+`af91740` with `darnit-core 0.1.1`: all 36 examples gave the expected
+PASS, FAIL or WARN result for their control. The same fresh install printed
+the verification warning above. The Darnit corpus runner measured both
+controls on all 36 examples offline: see `docs/corpus-results.md`.
 
 ## Install and run
 
