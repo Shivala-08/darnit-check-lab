@@ -33,17 +33,25 @@ class ChecklabImplementation:
         return Path(__file__).parent / "checklab.toml"
 
     def register_handlers(self) -> None:
+        import inspect
+
         from darnit.sieve.handler_registry import get_sieve_handler_registry
 
         from .handlers import security_policy_handler
 
         registry = get_sieve_handler_registry()
+        # darnit-core 0.1.1 on PyPI takes default_authority; newer builds take ceiling.
+        params = inspect.signature(registry.register).parameters
+        if "default_authority" in params:
+            authority = {"default_authority": "dispositive"}
+        else:
+            authority = {"ceiling": {"pass", "fail"}}
         registry.set_plugin_context(self.name)
         registry.register(
             "security_policy",
             phase="deterministic",
             handler_fn=security_policy_handler,
             description="Check SECURITY.md names a reporting way (checklab rules)",
-            ceiling={"pass", "fail"},
+            **authority,
         )
         registry.set_plugin_context(None)
