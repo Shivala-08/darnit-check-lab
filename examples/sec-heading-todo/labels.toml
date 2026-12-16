@@ -1,0 +1,10 @@
+[fixture]
+description = "SECURITY.md contains only a heading and a TODO."
+
+[labels."CL-01.01"]
+expected = "FAIL"
+why = "A TODO placeholder is not a reporting way."
+
+[labels."OSPS-VM-02.01"]
+expected = "FAIL"
+why = "No security contact is documented."

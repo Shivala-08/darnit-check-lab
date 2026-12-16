@@ -1,0 +1,10 @@
+[fixture]
+description = "LICENSE contains canonical MIT text with an example copyright line."
+
+[labels."CL-02.01"]
+expected = "PASS"
+why = "The text matches canonical MIT text."
+
+[labels."OSPS-LE-03.01"]
+expected = "PASS"
+why = "The MIT license is in the LICENSE file."

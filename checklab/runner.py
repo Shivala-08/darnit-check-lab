@@ -43,6 +43,12 @@ CASES = [
     Case("sec-malformed", "security-policy", UNKNOWN),
     Case("sec-code-example", "security-policy", UNKNOWN),
     Case("sec-multiple-files", "security-policy", PASS),
+    Case("sec-unread", "security-policy", UNKNOWN),
+    Case("sec-shutdown", "security-policy", UNKNOWN),
+    Case("sec-old-address", "security-policy", UNKNOWN),
+    Case("sec-unsubscribe", "security-policy", UNKNOWN),
+    Case("sec-billing", "security-policy", UNKNOWN),
+    Case("sec-no-reporting-evidence", "security-policy", UNKNOWN),
     # License
     Case("lic-missing", "license", FAIL),
     Case("lic-empty", "license", FAIL),

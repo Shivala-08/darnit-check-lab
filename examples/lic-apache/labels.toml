@@ -1,0 +1,10 @@
+[fixture]
+description = "LICENSE contains canonical Apache-2.0 text."
+
+[labels."CL-02.01"]
+expected = "PASS"
+why = "The text matches canonical Apache-2.0 text."
+
+[labels."OSPS-LE-03.01"]
+expected = "PASS"
+why = "The Apache-2.0 license is in the LICENSE file."

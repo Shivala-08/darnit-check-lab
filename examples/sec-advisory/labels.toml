@@ -1,0 +1,10 @@
+[fixture]
+description = "SECURITY.md points to a private advisory URL under a reporting heading."
+
+[labels."CL-01.01"]
+expected = "PASS"
+why = "The reporting section names a private advisory channel."
+
+[labels."OSPS-VM-02.01"]
+expected = "PASS"
+why = "The file gives a security reporting channel."

@@ -1,0 +1,10 @@
+[fixture]
+description = "SECURITY.md contains only a heading."
+
+[labels."CL-01.01"]
+expected = "FAIL"
+why = "A heading does not state a reporting way."
+
+[labels."OSPS-VM-02.01"]
+expected = "FAIL"
+why = "No security contact is documented."

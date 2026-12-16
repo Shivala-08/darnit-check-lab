@@ -1,0 +1,10 @@
+[fixture]
+description = "SECURITY.md asks readers to report vulnerabilities by email."
+
+[labels."CL-01.01"]
+expected = "PASS"
+why = "The file names a reporting address and asks for vulnerability reports."
+
+[labels."OSPS-VM-02.01"]
+expected = "PASS"
+why = "The file gives a security contact."

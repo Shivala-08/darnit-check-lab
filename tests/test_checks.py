@@ -65,6 +65,12 @@ SECURITY_CASES = [
     ("sec-malformed", UNKNOWN, CONTACT_UNCONFIRMED),
     ("sec-code-example", UNKNOWN, CONTACT_ONLY_IN_CODE_OR_QUOTE),
     ("sec-multiple-files", PASS, REPORTING_METHOD_FOUND),
+    ("sec-unread", UNKNOWN, CONTACT_NEGATED),
+    ("sec-shutdown", UNKNOWN, CONTACT_NEGATED),
+    ("sec-old-address", UNKNOWN, CONTACT_NEGATED),
+    ("sec-unsubscribe", UNKNOWN, CONTACT_NOT_FOR_REPORTS),
+    ("sec-billing", UNKNOWN, CONTACT_NOT_FOR_REPORTS),
+    ("sec-no-reporting-evidence", UNKNOWN, CONTACT_UNCONFIRMED),
 ]
 
 LICENSE_CASES = [
@@ -136,7 +142,7 @@ def test_security_crlf_and_extra_whitespace_still_passes(tmp_path):
     repo = write_repo(
         tmp_path,
         {
-            "SECURITY.md": "# Security Policy\r\n\r\nReport to   security@example.com.\r\n"
+            "SECURITY.md": "# Security Policy\r\n\r\nReport vulnerabilities to   security@example.com.\r\n"
         },
     )
     result = checks.check_security_policy(repo)
@@ -163,7 +169,7 @@ def test_security_multiple_candidate_files_prefers_valid_file(tmp_path):
         tmp_path,
         {
             "SECURITY.md": "# Security Policy\n\nTODO\n",
-            ".github/SECURITY.md": "Report issues to security@example.com.\n",
+            ".github/SECURITY.md": "Report security issues to security@example.com.\n",
         },
     )
     result = checks.check_security_policy(repo)
@@ -183,7 +189,7 @@ def test_security_large_file_with_contact_passes(tmp_path):
 
 @pytest.mark.parametrize("filename", checks.SECURITY_NAMES)
 def test_security_all_candidate_filenames_accepted(tmp_path, filename):
-    repo = write_repo(tmp_path, {filename: "Report issues to security@example.com.\n"})
+    repo = write_repo(tmp_path, {filename: "Report security issues to security@example.com.\n"})
     result = checks.check_security_policy(repo)
     assert result.verdict == PASS
     assert result.reason_code == REPORTING_METHOD_FOUND
@@ -337,72 +343,6 @@ def test_license_second_file_is_used_when_first_is_empty(tmp_path):
     assert "COPYING" in result.evidence
 
 
-@pytest.mark.parametrize("filename", checks.SECURITY_NAMES)
-def test_security_all_candidate_filenames_accepted(tmp_path, filename):
-    repo = write_repo(tmp_path, {filename: "Report issues to security@example.com.\n"})
-    result = checks.check_security_policy(repo)
-    assert result.verdict == PASS
-    assert result.reason_code == REPORTING_METHOD_FOUND
-    assert filename in result.evidence
-
-
-def test_security_tilde_code_fence_only_is_unknown(tmp_path):
-    repo = write_repo(
-        tmp_path,
-        {"SECURITY.md": "# Security Policy\n\n~~~\nsecurity@example.com\n~~~\n"},
-    )
-    result = checks.check_security_policy(repo)
-    assert result.verdict == UNKNOWN
-    assert result.reason_code == CONTACT_ONLY_IN_CODE_OR_QUOTE
-
-
-def test_security_pronoun_invalidation_next_sentence_is_unknown(tmp_path):
-    repo = write_repo(
-        tmp_path,
-        {
-            "SECURITY.md": "# Security Policy\n\n"
-            "Email security@example.com. This address is no longer monitored.\n"
-        },
-    )
-    result = checks.check_security_policy(repo)
-    assert result.verdict == UNKNOWN
-    assert result.reason_code == CONTACT_NEGATED
-
-
-def test_security_non_advisory_url_is_unknown(tmp_path):
-    repo = write_repo(
-        tmp_path,
-        {"SECURITY.md": "See https://example.com/docs/overview for project details.\n"},
-    )
-    result = checks.check_security_policy(repo)
-    assert result.verdict == UNKNOWN
-    assert result.reason_code == CONTACT_UNCONFIRMED
-
-
-def test_security_advisory_url_strips_trailing_punctuation(tmp_path):
-    repo = write_repo(
-        tmp_path,
-        {"SECURITY.md": "Report at https://github.com/example/app/security/advisories.\n"},
-    )
-    result = checks.check_security_policy(repo)
-    assert result.verdict == PASS
-    assert result.reason_code == REPORTING_METHOD_FOUND
-    assert result.evidence.endswith("https://github.com/example/app/security/advisories")
-
-
-def test_security_combine_prefers_unknown_over_fail(tmp_path):
-    repo = write_repo(
-        tmp_path,
-        {
-            "SECURITY.md": "# Security Policy\n\nTODO\n",
-            ".github/SECURITY.md": "We take security seriously.\n",
-        },
-    )
-    result = checks.check_security_policy(repo)
-    assert result.verdict == UNKNOWN
-    assert result.reason_code == CONTACT_UNCONFIRMED
-
-
 @pytest.mark.skipif(
     not hasattr(os, "geteuid") or os.geteuid() == 0,
     reason="permission test is not reliable as root",
@@ -445,8 +385,8 @@ def test_naive_license_passes_on_empty_file(tmp_path):
 def test_runner_examples_have_no_false_passes(capsys):
     assert run() == 0
     out = capsys.readouterr().out
-    assert "Total cases: 30" in out
-    assert "Correct verdicts: 30" in out
+    assert "Total cases: 36" in out
+    assert "Correct verdicts: 36" in out
     assert "False passes: 0" in out
     assert "False fails: 0" in out
     assert "Other wrong verdicts: 0" in out
@@ -456,9 +396,9 @@ def test_runner_examples_have_no_false_passes(capsys):
 def test_runner_naive_mode_shows_false_passes(capsys):
     assert run(naive=True) == 0
     out = capsys.readouterr().out
-    assert "False passes: 21" in out
+    assert "False passes: 27" in out
     assert "Correct verdicts: 9" in out
-    assert "Incorrect verdicts: 21" in out
+    assert "Incorrect verdicts: 27" in out
 
 
 def test_runner_cases_cover_both_checks():
@@ -466,6 +406,24 @@ def test_runner_cases_cover_both_checks():
     assert check_names == {"security-policy", "license"}
     for name in check_names:
         assert sum(1 for case in CASES if case.check == name) >= 5
+
+
+def test_examples_have_valid_darnit_corpus_labels():
+    import tomllib
+
+    names = {path.name for path in EXAMPLES.iterdir() if path.is_dir()}
+    assert names == {case.name for case in CASES}
+    allowed = {"PASS", "FAIL", "NOT_PASS", "N/A"}
+    for name in sorted(names):
+        labels_path = EXAMPLES / name / "labels.toml"
+        data = tomllib.loads(labels_path.read_text(encoding="utf-8"))
+        assert data["fixture"]["description"].strip()
+        control = "CL-01.01" if name.startswith("sec-") else "CL-02.01"
+        baseline = "OSPS-VM-02.01" if control == "CL-01.01" else "OSPS-LE-03.01"
+        for control_id in (control, baseline):
+            label = data["labels"][control_id]
+            assert label["expected"] in allowed
+            assert label["why"].strip()
 
 
 def test_cli_exit_status_and_naive_flag():
@@ -488,4 +446,4 @@ def test_cli_exit_status_and_naive_flag():
     assert "checks with verdict rules" in normal.stdout
     assert "naive file-exists checks" in naive.stdout
     assert "False passes: 0" in normal.stdout
-    assert "False passes: 21" in naive.stdout
+    assert "False passes: 27" in naive.stdout

@@ -1,0 +1,10 @@
+[fixture]
+description = "SECURITY.md contains only whitespace."
+
+[labels."CL-01.01"]
+expected = "FAIL"
+why = "No security policy content exists."
+
+[labels."OSPS-VM-02.01"]
+expected = "FAIL"
+why = "No security contact is documented."

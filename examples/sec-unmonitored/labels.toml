@@ -1,0 +1,10 @@
+[fixture]
+description = "SECURITY.md gives an email address but says the mailbox is not monitored."
+
+[labels."CL-01.01"]
+expected = "NOT_PASS"
+why = "The contact is invalidated by a later sentence."
+
+[labels."OSPS-VM-02.01"]
+expected = "FAIL"
+why = "The stated mailbox is not monitored."

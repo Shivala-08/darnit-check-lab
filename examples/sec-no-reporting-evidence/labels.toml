@@ -1,0 +1,10 @@
+[fixture]
+description = "SECURITY.md says to contact the security address for help, with no reporting context."
+
+[labels."CL-01.01"]
+expected = "NOT_PASS"
+why = "The file names a contact without evidence that it is for vulnerability reporting."
+
+[labels."OSPS-VM-02.01"]
+expected = "PASS"
+why = "The document names a security contact."

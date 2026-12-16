@@ -1,0 +1,10 @@
+[fixture]
+description = "LICENSE contains only a heading."
+
+[labels."CL-02.01"]
+expected = "FAIL"
+why = "A heading is not license text."
+
+[labels."OSPS-LE-03.01"]
+expected = "FAIL"
+why = "No license terms are in the file."

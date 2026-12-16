@@ -1,0 +1,10 @@
+[fixture]
+description = "LICENSE says the project does not use MIT and gives no terms."
+
+[labels."CL-02.01"]
+expected = "NOT_PASS"
+why = "The file gives no license terms and does not match canonical text."
+
+[labels."OSPS-LE-03.01"]
+expected = "FAIL"
+why = "The file states no license terms."

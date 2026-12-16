@@ -54,7 +54,7 @@ class ChecklabImplementation:
 
         from darnit.sieve.handler_registry import get_sieve_handler_registry
 
-        from .handlers import security_policy_handler
+        from .handlers import license_handler, security_policy_handler
 
         registry = get_sieve_handler_registry()
         # darnit-core 0.1.1 on PyPI takes default_authority; newer builds take ceiling.
@@ -69,6 +69,13 @@ class ChecklabImplementation:
             phase="deterministic",
             handler_fn=security_policy_handler,
             description="Check SECURITY.md names a reporting way (checklab rules)",
+            **authority,
+        )
+        registry.register(
+            "license",
+            phase="deterministic",
+            handler_fn=license_handler,
+            description="Check LICENSE text against canonical texts (checklab rules)",
             **authority,
         )
         registry.set_plugin_context(None)

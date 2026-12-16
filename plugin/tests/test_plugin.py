@@ -9,7 +9,10 @@ darnit = pytest.importorskip("darnit")
 from darnit.sieve.handler_registry import HandlerContext, HandlerResultStatus  # noqa: E402
 
 from darnit_checklab_plugin import register  # noqa: E402
-from darnit_checklab_plugin.handlers import security_policy_handler  # noqa: E402
+from darnit_checklab_plugin.handlers import (  # noqa: E402
+    license_handler,
+    security_policy_handler,
+)
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 
@@ -51,6 +54,25 @@ def test_handler_matches_checklab_verdicts(example, expected, reason):
     assert result.evidence["reason_code"] == reason
 
 
+LICENSE_CASES = [
+    ("lic-missing", HandlerResultStatus.FAIL, "FILE_NOT_FOUND"),
+    ("lic-empty", HandlerResultStatus.FAIL, "EMPTY_FILE"),
+    ("lic-mit", HandlerResultStatus.PASS, "LICENSE_TEXT_MATCH"),
+    ("lic-apache", HandlerResultStatus.PASS, "LICENSE_TEXT_MATCH"),
+    ("lic-not-mit", HandlerResultStatus.INCONCLUSIVE, "LICENSE_UNRECOGNIZED"),
+]
+
+
+@pytest.mark.parametrize(("example", "expected", "reason"), LICENSE_CASES)
+def test_license_handler_matches_checklab_verdicts(example, expected, reason):
+    result = license_handler(
+        {}, HandlerContext(local_path=str(EXAMPLES / example), control_id="CL-02.01")
+    )
+    assert result.status == expected
+    assert result.message
+    assert result.evidence["reason_code"] == reason
+
+
 def test_handler_does_not_expose_local_path() -> None:
     result = run_handler(EXAMPLES / "sec-negated-email")
     assert str(EXAMPLES) not in result.message
@@ -63,7 +85,9 @@ def test_plugin_identity_and_config():
     config = impl.get_framework_config_path()
     assert config is not None
     assert config.exists()
-    assert "CL-01.01" in config.read_text(encoding="utf-8")
+    text = config.read_text(encoding="utf-8")
+    assert "CL-01.01" in text
+    assert "CL-02.01" in text
 
 
 def test_plugin_registers_handler():
@@ -73,5 +97,8 @@ def test_plugin_registers_handler():
     impl.register_handlers()
     registry = get_sieve_handler_registry()
     assert registry.get("security_policy") is not None or "security_policy" in getattr(
+        registry, "_handlers", {}
+    )
+    assert registry.get("license") is not None or "license" in getattr(
         registry, "_handlers", {}
     )

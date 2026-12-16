@@ -1,0 +1,10 @@
+[fixture]
+description = "Apache-2.0 text stops in the middle of section 4."
+
+[labels."CL-02.01"]
+expected = "NOT_PASS"
+why = "Incomplete text does not match canonical Apache-2.0 text."
+
+[labels."OSPS-LE-03.01"]
+expected = "NOT_PASS"
+why = "Incomplete Apache-2.0 text."

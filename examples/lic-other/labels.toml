@@ -1,0 +1,10 @@
+[fixture]
+description = "LICENSE contains a proprietary all-rights-reserved notice."
+
+[labels."CL-02.01"]
+expected = "NOT_PASS"
+why = "The check only recognizes canonical MIT and Apache-2.0 text."
+
+[labels."OSPS-LE-03.01"]
+expected = "PASS"
+why = "The file states the license terms for the code."

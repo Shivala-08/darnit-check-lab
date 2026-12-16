@@ -1,0 +1,10 @@
+[fixture]
+description = "SECURITY.md says the security address was shut down in 2024."
+
+[labels."CL-01.01"]
+expected = "NOT_PASS"
+why = "The contact is invalidated by the shutdown statement."
+
+[labels."OSPS-VM-02.01"]
+expected = "FAIL"
+why = "The stated address is shut down."

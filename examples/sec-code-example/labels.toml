@@ -1,0 +1,10 @@
+[fixture]
+description = "The only email is in a fenced code example."
+
+[labels."CL-01.01"]
+expected = "NOT_PASS"
+why = "A code example is not an instruction to report."
+
+[labels."OSPS-VM-02.01"]
+expected = "NOT_PASS"
+why = "The address is only an example in code."

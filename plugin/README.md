@@ -1,28 +1,35 @@
 # darnit-checklab plugin
 
-An experimental Darnit adapter for the `checklab` security-policy check.
-It adds one framework, `checklab`, with one control:
-`CL-01.01 SecurityPolicyReporting`.
+An experimental Darnit adapter for the `checklab` checks. It adds one
+framework, `checklab`, with two controls:
 
-The plugin wheel includes the core `checklab` package. Its handler calls
-`checklab.checks.check_security_policy` and translates the result:
-PASS -> PASS, FAIL -> FAIL, UNKNOWN -> INCONCLUSIVE. The control then has
-a manual step, which Darnit reports as WARN.
+- `CL-01.01 SecurityPolicyReporting`
+- `CL-02.01 CanonicalLicenseText`
+
+The plugin wheel includes the core `checklab` package. Each handler calls
+`checklab.checks` and translates the result: PASS -> PASS, FAIL -> FAIL,
+UNKNOWN -> INCONCLUSIVE. Each control then has a manual step, which Darnit
+reports as WARN.
 
 ## Verified status
 
 Verified locally on 16 December 2026 with `darnit-core 0.1.1` and
 `darnit 0.1.1` in a fresh Python 3.12 virtual environment from a built
 wheel:
-- `darnit plan --framework checklab` finds `CL-01.01`.
-- `sec-email` gives PASS, `sec-missing` gives FAIL.
-- `sec-unmonitored` and `sec-code-example` give WARN with a
-  manual-review message on this Darnit version.
-- `pytest plugin/tests -q` gives 18 passed in the existing Darnit tool
+
+- `darnit plan --framework checklab` finds `CL-01.01` and `CL-02.01`.
+- `sec-email` gives PASS and `sec-unread` gives WARN on `CL-01.01`.
+- `lic-mit` and `lic-apache` give PASS and `lic-not-mit` gives WARN on
+  `CL-02.01`.
+- The fresh install prints `Plugin 'checklab' failed verification but will be
+  loaded anyway: Package 'checklab' not found`. The plugin still loads and
+  audits correctly; the reason is not investigated yet.
+- `pytest plugin/tests -q` gives 23 passed in the existing Darnit tool
   environment.
 
-A fresh GitHub URL install must be repeated after the current changes
-are pushed.
+A fresh GitHub URL install must be repeated after these changes are pushed.
+The Darnit corpus runner measured both controls on all 36 examples offline:
+see `docs/corpus-results.md`.
 
 ## Install and run
 

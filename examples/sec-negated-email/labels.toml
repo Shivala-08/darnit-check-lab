@@ -1,0 +1,10 @@
+[fixture]
+description = "SECURITY.md rejects the email address for reports and gives it for press."
+
+[labels."CL-01.01"]
+expected = "NOT_PASS"
+why = "The contact is negated and marked for press, not vulnerability reports."
+
+[labels."OSPS-VM-02.01"]
+expected = "FAIL"
+why = "No usable security contact is documented."

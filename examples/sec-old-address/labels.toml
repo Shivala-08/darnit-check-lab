@@ -1,0 +1,10 @@
+[fixture]
+description = "SECURITY.md says security@acme.io is the project's old address."
+
+[labels."CL-01.01"]
+expected = "NOT_PASS"
+why = "The contact is marked as an old address."
+
+[labels."OSPS-VM-02.01"]
+expected = "FAIL"
+why = "No current security contact is documented."

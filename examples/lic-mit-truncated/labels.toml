@@ -1,0 +1,10 @@
+[fixture]
+description = "MIT text omits the warranty disclaimer."
+
+[labels."CL-02.01"]
+expected = "NOT_PASS"
+why = "Incomplete text does not match canonical MIT text."
+
+[labels."OSPS-LE-03.01"]
+expected = "NOT_PASS"
+why = "Incomplete license text; warranty terms are missing."

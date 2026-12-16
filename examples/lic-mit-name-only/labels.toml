@@ -1,0 +1,10 @@
+[fixture]
+description = "LICENSE contains only the word MIT."
+
+[labels."CL-02.01"]
+expected = "NOT_PASS"
+why = "The name MIT is not license text."
+
+[labels."OSPS-LE-03.01"]
+expected = "FAIL"
+why = "No license terms are in the file."

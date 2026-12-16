@@ -4,7 +4,9 @@ Each check takes a repository path and returns a Result with a verdict
 (PASS, FAIL or UNKNOWN), short evidence and a stable reason code.
 
 The security check uses explicit, small rules. It does not understand
-natural language. Text it cannot interpret safely gets UNKNOWN.
+natural language. A contact needs positive reporting evidence (a reporting
+or disclosure phrase with a security target, or a reporting heading).
+Text it cannot interpret safely gets UNKNOWN.
 
 The license check compares text with canonical MIT and Apache-2.0 texts
 stored in checklab/licenses/. It recognizes text; it gives no legal advice.
@@ -41,12 +43,29 @@ NEGATION_RE = re.compile(r"\b(?:do not|don't|never|not|no longer|stop)\b", re.IG
 INVALIDATION_RE = re.compile(
     r"\b(?:do not|don't|never|no longer|stop|not)\b.{0,40}"
     r"\b(?:monitor(?:ed)?|check(?:ed)?|read|accept|receive|use|valid|active|available)\b"
-    r"|\bunmonitored\b|\binactive\b|\brevoked\b|\bdisabled\b",
+    r"|\bunmonitored\b|\binactive\b|\brevoked\b|\bdisabled\b"
+    r"|\bgoes?\s+unread\b|\bunread\b|\bshut\s+down\b|\bdecommissioned\b"
+    r"|\bold\s+(?:email\s+|contact\s+)?address\b"
+    r"|\b(?:former|previous)\s+(?:email\s+|contact\s+)?address\b",
     re.IGNORECASE,
 )
 NON_REPORTING_RE = re.compile(
     r"\b(?:press|sales|media|marketing|partnerships?"
-    r"|general (?:enquir|inquir)(?:y|ies)|business (?:enquir|inquir)(?:y|ies))\b",
+    r"|general (?:enquir|inquir)(?:y|ies)|business (?:enquir|inquir)(?:y|ies)"
+    r"|unsubscribe|newsletter|billing|invoices?)\b",
+    re.IGNORECASE,
+)
+# Positive evidence that a contact is for reporting vulnerabilities.
+# A sentence without this evidence does not confirm a contact.
+REPORTING_EVIDENCE_RE = re.compile(
+    r"\b(?:report|reports|reporting|reported|disclos(?:e|es|ed|ing|ure)|submit)\b"
+    r".{0,100}\b(?:vulnerabilit(?:y|ies)"
+    r"|security\s+(?:issues?|bugs?|flaws?|problems?|incidents?|concerns?|matters?|reports?)"
+    r"|exploits?|advis(?:ory|ories)|coordinated disclosure|responsible disclosure)\b"
+    r"|\b(?:vulnerabilit(?:y|ies)"
+    r"|security\s+(?:issues?|bugs?|flaws?|problems?|incidents?|concerns?|matters?)"
+    r"|exploits?|advis(?:ory|ories))\b.{0,100}"
+    r"\b(?:report|reports|reporting|reported|disclos(?:e|es|ed|ing|ure)|submit)\b",
     re.IGNORECASE,
 )
 PRONOUN_RE = re.compile(
@@ -177,29 +196,47 @@ def _check_security_file(repo: Path, path: Path) -> Result:
 
     active = _instruction_text(text)
     confirmed: list[Contact] = []
+    unconfirmed: list[Contact] = []
     rejected: dict[tuple[str, str], str] = {}
     last_contact: Contact | None = None
+    reporting_heading = False
 
-    for sentence in _sentences(active):
-        contacts = _contacts_in(sentence)
-        negated = bool(NEGATION_RE.search(sentence) or INVALIDATION_RE.search(sentence))
-        not_for_reports = bool(NON_REPORTING_RE.search(sentence))
+    for line in active.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if stripped.startswith("#"):
+            heading = stripped.lstrip("#").strip()
+            reporting_heading = bool(REPORTING_EVIDENCE_RE.search(heading))
+            continue
+        for sentence in _sentences(stripped):
+            contacts = _contacts_in(sentence)
+            negated = bool(NEGATION_RE.search(sentence) or INVALIDATION_RE.search(sentence))
+            not_for_reports = bool(NON_REPORTING_RE.search(sentence))
+            has_evidence = reporting_heading or bool(
+                REPORTING_EVIDENCE_RE.search(sentence)
+            )
 
-        if negated or not_for_reports:
-            reason = CONTACT_NEGATED if negated else CONTACT_NOT_FOR_REPORTS
-            if contacts:
+            if negated or not_for_reports:
+                reason = CONTACT_NEGATED if negated else CONTACT_NOT_FOR_REPORTS
+                if contacts:
+                    for contact in contacts:
+                        rejected.setdefault((contact.kind, contact.value), reason)
+                    last_contact = contacts[-1]
+                elif last_contact is not None and PRONOUN_RE.search(sentence):
+                    rejected.setdefault((last_contact.kind, last_contact.value), reason)
+            else:
                 for contact in contacts:
-                    rejected.setdefault((contact.kind, contact.value), reason)
-                last_contact = contacts[-1]
-            elif last_contact is not None and PRONOUN_RE.search(sentence):
-                rejected.setdefault((last_contact.kind, last_contact.value), reason)
-        else:
-            for contact in contacts:
-                key = (contact.kind, contact.value)
-                if key not in rejected and contact not in confirmed:
-                    confirmed.append(contact)
-            if contacts:
-                last_contact = contacts[-1]
+                    key = (contact.kind, contact.value)
+                    if key in rejected:
+                        continue
+                    if has_evidence:
+                        if contact not in confirmed:
+                            confirmed.append(contact)
+                    elif contact not in unconfirmed:
+                        unconfirmed.append(contact)
+                if contacts:
+                    last_contact = contacts[-1]
 
     valid = [c for c in confirmed if (c.kind, c.value) not in rejected]
     if valid:
@@ -222,6 +259,13 @@ def _check_security_file(repo: Path, path: Path) -> Result:
             UNKNOWN,
             f"{label} mentions a contact, but it is negated, revoked or unmonitored",
             CONTACT_NEGATED,
+        )
+
+    if unconfirmed:
+        return Result(
+            UNKNOWN,
+            f"{label} names a contact without evidence that it is for vulnerability reporting",
+            CONTACT_UNCONFIRMED,
         )
 
     if _contacts_in(text):

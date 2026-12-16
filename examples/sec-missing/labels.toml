@@ -1,0 +1,10 @@
+[fixture]
+description = "No SECURITY.md file."
+
+[labels."CL-01.01"]
+expected = "FAIL"
+why = "No security policy file exists."
+
+[labels."OSPS-VM-02.01"]
+expected = "FAIL"
+why = "No security contact is documented."

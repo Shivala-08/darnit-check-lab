@@ -1,0 +1,10 @@
+[fixture]
+description = "LICENSE contains only whitespace."
+
+[labels."CL-02.01"]
+expected = "FAIL"
+why = "No license text exists."
+
+[labels."OSPS-LE-03.01"]
+expected = "FAIL"
+why = "No license text exists."

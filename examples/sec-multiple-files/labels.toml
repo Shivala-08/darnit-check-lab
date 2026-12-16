@@ -1,0 +1,10 @@
+[fixture]
+description = "SECURITY.md is empty and .github/SECURITY.md names a reporting address."
+
+[labels."CL-01.01"]
+expected = "PASS"
+why = "The nested file names a reporting address."
+
+[labels."OSPS-VM-02.01"]
+expected = "PASS"
+why = "The repository documents a security contact."

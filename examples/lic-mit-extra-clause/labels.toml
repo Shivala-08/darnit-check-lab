@@ -1,0 +1,10 @@
+[fixture]
+description = "MIT text has an extra clause forbidding commercial use."
+
+[labels."CL-02.01"]
+expected = "NOT_PASS"
+why = "Extra terms do not match canonical MIT text."
+
+[labels."OSPS-LE-03.01"]
+expected = "NOT_PASS"
+why = "Modified license adds a restriction; human review is needed."

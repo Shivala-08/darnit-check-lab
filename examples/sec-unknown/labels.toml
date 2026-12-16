@@ -1,0 +1,10 @@
+[fixture]
+description = "SECURITY.md says the project reviews reports but names no contact."
+
+[labels."CL-01.01"]
+expected = "NOT_PASS"
+why = "No contact is named, so the check cannot confirm a reporting way."
+
+[labels."OSPS-VM-02.01"]
+expected = "FAIL"
+why = "No contact method is given."

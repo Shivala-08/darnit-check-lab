@@ -1,0 +1,10 @@
+[fixture]
+description = "SECURITY.md gives an address for billing questions."
+
+[labels."CL-01.01"]
+expected = "NOT_PASS"
+why = "The contact is only for billing questions."
+
+[labels."OSPS-VM-02.01"]
+expected = "FAIL"
+why = "The address is not for security reports."

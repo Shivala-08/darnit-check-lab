@@ -1,87 +1,81 @@
 # darnit-check-lab
 
 A standalone Python experiment about false passes in compliance checks.
-It was built for a Darnit mentorship application (OpenSSF, LFX). It is not
-part of Darnit and it is not a replacement for Darnit.
+It is not part of Darnit. It tests two checks: security policy and license.
 
-## Problem
+## What broke
 
-A check that only tests whether a file exists can report compliance that
-the file does not support. `examples/lic-not-mit/LICENSE` says:
+A contact-shaped string was enough for a PASS. Five new `SECURITY.md`
+sentences all returned PASS on the previous check:
 
-```
-This project does not use the MIT License. Ask the maintainer for the current terms.
-```
+- `Mail sent to security@acme.io goes unread.`
+- `security@acme.io was shut down in 2024.`
+- `Our old address was security@acme.io.`
+- `To unsubscribe from the newsletter, write to news@acme.io.`
+- `Questions about billing: billing@acme.io`
 
-The naive file-exists check returns PASS because a `LICENSE` file exists.
-The file gives no license at all.
+The old rule rejected some negative phrases, but did not require evidence
+that the contact is for reporting vulnerabilities. Six fixtures lock this:
+the five above, plus `sec-no-reporting-evidence` (a contact with no bad words
+and no reporting context). All six return UNKNOWN.
 
-## Example
+## Change: require positive evidence
 
-`examples/sec-negated-email/SECURITY.md` says:
+A contact needs positive reporting evidence before it can support PASS:
 
-```
-Do not email security@example.com. This address is for press only and we do not accept vulnerability reports this way.
-```
+- the sentence mentions reporting or disclosure with a vulnerability, security issue, exploit or advisory; or
+- a Markdown heading sets reporting context for later lines, such as `## Reporting a Vulnerability`.
 
-The naive check returns PASS because the file exists. An email-shaped
-string is also present, so matching only for an email pattern is not enough.
-The current security check returns UNKNOWN (`CONTACT_NEGATED`).
+Other text with a contact gets UNKNOWN (`CONTACT_UNCONFIRMED`). Negation,
+invalidation ("goes unread", "shut down", "old address", "do not monitor")
+and non-reporting purposes (press, sales, billing, newsletter) reject a
+contact. Code fences, inline code and blockquotes are ignored. With several
+candidate files, the check returns first PASS, else first UNKNOWN, else first FAIL.
 
-The license check does not trust the name "MIT". It compares text with
-canonical license texts, so `lic-not-mit` and a license with an extra
-restrictive clause get UNKNOWN (`LICENSE_UNRECOGNIZED`).
+## Checks today
 
-## Supported behavior
-
-Each check takes a repository path and returns
-`Result(verdict, evidence, reason_code)`.
+Each check returns `Result(verdict, evidence, reason_code)`.
 
 | Situation | Security policy | License |
 | --- | --- | --- |
 | File missing | FAIL `FILE_NOT_FOUND` | FAIL `FILE_NOT_FOUND` |
-| File empty or whitespace only | FAIL `EMPTY_FILE` | FAIL `EMPTY_FILE` |
-| Only headings, rules or TODO markers | FAIL `PLACEHOLDER_CONTENT` | FAIL `PLACEHOLDER_CONTENT` |
-| Text the check can confirm | PASS `REPORTING_METHOD_FOUND` | PASS `LICENSE_TEXT_MATCH` |
-| Real text it cannot confirm | UNKNOWN, with a specific reason code | UNKNOWN `LICENSE_UNRECOGNIZED` |
+| Empty, headings or TODO only | FAIL `EMPTY_FILE` / `PLACEHOLDER_CONTENT` | FAIL `EMPTY_FILE` / `PLACEHOLDER_CONTENT` |
+| Confirmed evidence | PASS `REPORTING_METHOD_FOUND` | PASS `LICENSE_TEXT_MATCH` |
+| Text it cannot confirm | UNKNOWN with a reason code | UNKNOWN `LICENSE_UNRECOGNIZED` |
 
-Security filenames: `SECURITY.md`, `SECURITY.txt`, `SECURITY.rst`,
-`.github/SECURITY.md`. Security contacts are emails or advisory links.
-Text in fenced code, inline code or blockquotes is not treated as an
-instruction. A contact is rejected when its sentence, or a follow-up
-sentence with a pronoun, has a negation, an invalidation phrase such as
-"do not monitor", or a non-reporting purpose such as press or sales.
-If several candidate files exist, the check returns the first PASS, else
-the first UNKNOWN, else the first FAIL.
+The license check compares text with canonical `checklab/licenses/MIT.txt`
+and `Apache-2.0.txt`. MIT allows only a variable copyright line. Only line
+endings and repeated whitespace are normalized; case is kept. Other licenses,
+truncated text, changed clauses and extra terms get UNKNOWN. This is text
+recognition, not legal advice.
 
-License filenames: `LICENSE`, `LICENSE.md`, `LICENSE.txt`, `LICENCE`,
-`LICENCE.md`, `LICENCE.txt`, `COPYING`, `COPYING.txt`. License matching
-uses the canonical texts in `checklab/licenses/`:
-- MIT must match the SPDX MIT text, except that the copyright line may
-  have any year and holder.
-- Apache-2.0 must match the Apache-2.0 text.
-- Only line endings and repeated whitespace are normalized. Case is kept.
-- Other licenses, truncated text, changed clauses and extra terms get UNKNOWN.
+## Evaluation on my own fixtures
 
-This is text recognition, not legal advice or a legal determination.
-Unreadable files return UNKNOWN with `FILE_UNREADABLE`.
+All 36 fixtures are hand-authored (21 security, 15 license). Expected
+verdicts come from file contents, not from the checks. Earlier 30/30 results
+came from fixtures I wrote myself.
 
-## Architecture
+| Strategy | Correct | False passes | False fails | Other wrong | Incorrect |
+| --- | --- | --- | --- | --- | --- |
+| Naive file-exists (`--naive`) | 9 / 36 | 27 | 0 | 0 | 27 |
+| Checks with verdict rules | 36 / 36 | 0 | 0 | 0 | 0 |
 
-```
-repo path -> check_security_policy / check_license -> Result
-             (verdict, evidence, reason_code)
-examples/ -> runner.py compares verdicts -> report metrics
-plugin handler -> maps Result to Darnit PASS / FAIL / INCONCLUSIVE
-```
+The improved run has 19 actual UNKNOWN verdicts. The security rules use
+keywords and headings; they do not understand natural language.
 
-- `checklab/checks.py`: checks, reason codes, canonical license loading.
-- `checklab/licenses/`: canonical MIT and Apache-2.0 texts and sources.
-- `checklab/runner.py`: cases, report and `--naive` mode.
-- `examples/`: 30 hand-authored fixture repositories.
-- `tests/test_checks.py`: 71 tests.
-- `plugin/`: optional Darnit adapter and 18 tests. Its wheel includes
-  `checklab`, so the handler calls the core check and does not copy it.
+## Darnit corpus format and Baseline
+
+Each example directory has a `labels.toml` in Darnit's corpus format
+(`PASS`, `FAIL`, `NOT_PASS`, `N/A`). I ran the fixtures through Darnit's
+`tests/darnit_baseline/corpus/runner.py` at commit `06e2953`, offline.
+
+- Checklab controls `CL-01.01` and `CL-02.01` matched all labels. UNKNOWN became WARN with the manual step; no step concluded PASS on a NOT_PASS fixture.
+- Baseline `OSPS-LE-03.01` concluded PASS with its regex on three fixtures I labelled NOT_PASS: `lic-apache-truncated`, `lic-mit-changed-clause` and `lic-mit-extra-clause`.
+- Baseline `OSPS-VM-02.01` did not conclude PASS on any security fixture. Its regex returned raw PASS (suggestive only) on 8 fixtures that checklab returns UNKNOWN for, then stopped at PENDING. It failed only on the missing file.
+- The license comparison uses `OSPS-LE-03.01`, not `OSPS-LE-01.01`.
+
+These are my fixtures and labels, not proof about real repositories. See
+`docs/corpus-results.md`.
 
 ## Quickstart
 
@@ -94,101 +88,31 @@ python -m checklab.runner
 python -m checklab.runner --naive
 ```
 
-No runtime dependencies beyond Python. `pytest` is the only test dependency.
-The root test run skips the plugin tests when Darnit is not installed.
-The normal run gives 71 passed, 1 skipped here.
+`pytest -q` gives 78 passed, 1 skipped here (the plugin module needs Darnit).
+`pytest plugin/tests -q` gives 23 passed in the Darnit tool environment.
+GitHub Actions runs the root tests and both runner modes on Python 3.11 and
+3.12.
 
-## Example output
+## Plugin
 
-Excerpt from `python -m checklab.runner` (rows omitted):
-
-```
-darnit-check-lab report (checks with verdict rules)
-
-case                     check            expected  verdict   reason                           evidence
-------------------------------------------------------------------------------------------------------------------------------------
-sec-missing              security-policy  FAIL      FAIL      FILE_NOT_FOUND                   no SECURITY.md file found
-sec-email                security-policy  PASS      PASS      REPORTING_METHOD_FOUND           SECURITY.md names a reporting way: email security@example.com
-sec-negated-email        security-policy  UNKNOWN   UNKNOWN   CONTACT_NEGATED                  SECURITY.md mentions a contact, but it is negated, revoked or unmonitored
-lic-mit-extra-clause     license          UNKNOWN   UNKNOWN   LICENSE_UNRECOGNIZED             LICENSE text does not match canonical MIT or Apache-2.0 text
-
-Total cases: 30
-Correct verdicts: 30
-False passes: 0
-False fails: 0
-Unknown verdicts (actual): 13
-Other wrong verdicts: 0
-Incorrect verdicts: 0
-```
-
-## Evaluation
-
-These are results on 30 hand-authored fixtures only (15 per check), not a
-real-world accuracy claim. Both strategies run on the same fixtures.
-The fixture set grew from 14 to 30, so the earlier 6/14 result is not
-directly comparable. The MIT and Apache fixtures now hold full canonical
-texts; the earlier files were partial texts and would get UNKNOWN now.
-
-- **False pass:** actual PASS, expected FAIL or UNKNOWN.
-- **False fail:** actual FAIL, expected PASS or UNKNOWN.
-- **Other wrong verdict:** any remaining mismatch, such as UNKNOWN for a
-  fixture expected to be PASS or FAIL.
-- **Incorrect verdicts:** total cases minus correct verdicts.
-- Actual UNKNOWN verdicts are counted separately; UNKNOWN is correct when
-  the expected verdict is UNKNOWN.
-
-| Strategy | Correct | False passes | False fails | Other wrong | Incorrect |
-| --- | --- | --- | --- | --- | --- |
-| Naive file-exists (`--naive`) | 9 / 30 | 21 | 0 | 0 | 21 |
-| Checks with verdict rules | 30 / 30 | 0 | 0 | 0 | 0 |
-
-## Plugin status
-
-Experimental, verified locally on 16 December 2026 with `darnit-core 0.1.1`
-and `darnit 0.1.1` in a fresh virtual environment from a built wheel.
-It adds one framework `checklab` with one control:
-`CL-01.01 SecurityPolicyReporting`. The handler maps PASS to PASS, FAIL to
-FAIL, and UNKNOWN to INCONCLUSIVE; the control then has a manual step, which
-the CLI reports as WARN.
-
-Verified commands in the fresh environment:
-- `darnit plan --framework checklab` finds `CL-01.01`.
-- `darnit audit --framework checklab examples/sec-email` gives PASS.
-- The same command on `sec-missing` gives FAIL.
-- The same command on `sec-unmonitored` and `sec-code-example` gives WARN
-  with a manual-review message on `darnit-core 0.1.1`.
-- With the development install, audits of `sec-negated-email`,
-  `sec-press`, `sec-multiple`, `sec-multiple-files` and `sec-unmonitored`
-  gave WARN, WARN, PASS, PASS and WARN, with the handler message shown.
-
-`pytest plugin/tests -q` gives 18 passed when Darnit is installed.
-A fresh install from the GitHub URL was checked before these changes.
-It must be repeated after this working tree is pushed. See
-`plugin/README.md` for install commands.
+`plugin/` is an experimental Darnit adapter. Its wheel includes `checklab`.
+It adds `CL-01.01 SecurityPolicyReporting` and `CL-02.01 CanonicalLicenseText`.
+It maps PASS to PASS, FAIL to FAIL, and UNKNOWN to INCONCLUSIVE, then offers
+a manual step. It was verified from a built wheel in a fresh environment with
+`darnit-core 0.1.1`, with a verification warning noted in `plugin/README.md`.
+A fresh GitHub URL install still needs a re-check after pushing.
 
 ## Limitations
 
-- Security rules use short keyword, pronoun and punctuation rules, not
-  natural-language understanding. A later cancellation with no recognized
-  keyword or pronoun can still PASS. A sentence with unrelated negation
-  can reject a real contact and return UNKNOWN.
-- The checks test the shape of a contact only. They cannot tell whether an
-  email address exists, is monitored, or accepts reports. They make no
-  network calls.
-- License matching only recognizes canonical MIT and Apache-2.0 text.
-  Other valid licenses, case changes, a filled-in Apache appendix, or
-  modified formatting can get UNKNOWN. A text match says nothing about
-  legal validity or license compliance.
-- Only fixed file names are checked. Multiple candidate files are reduced
-  to one result as described above.
-- The fixture set is small and hand-authored. Expected verdicts are chosen
-  from fixture contents, not from the implementation output.
+- A file that only says "Contact security@example.com" gets UNKNOWN. The
+  check makes no network calls and cannot tell if an address accepts mail.
+- License matching recognizes only canonical MIT and Apache-2.0 text.
+- The fixture labels are self-authored. The Baseline run had no LLM step.
+- The upstream runner imports `tests.conftest_helpers`, so it is not usable
+  as an installed package. See the design proposal.
 
-## Future work
+## Docs
 
-- Test against a larger sample of real repositories with independent
-  expected verdicts.
-- Add explicit, tested rules for more contact and license patterns if a
-  real case needs them; keep UNKNOWN for ambiguous text.
-- Re-verify a fresh GitHub URL install and re-run the plugin tests after
-  pushing.
+- `docs/shared-testing-toolkit.md`: design proposal for a shared corpus toolkit.
+- `docs/corpus-results.md`: corpus commands, labels and Baseline differences.
+- `docs/upstream-issue-le-03-01.md`: draft upstream issue, not posted yet.

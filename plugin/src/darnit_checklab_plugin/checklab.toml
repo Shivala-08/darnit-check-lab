@@ -8,7 +8,7 @@ name = "checklab"
 display_name = "checklab — Security Policy Verdicts"
 version = "0.1.0"
 spec_version = "checklab v0.1"
-description = "Runs the checklab security-policy check as a Darnit control."
+description = "Runs the checklab security-policy and license checks as Darnit controls."
 
 [mcp]
 name = "checklab"
@@ -41,4 +41,20 @@ handler = "manual"
 steps = [
     "Open SECURITY.md and check that the reporting contact is real and usable.",
     "Confirm the policy does not tell readers not to use the listed contact.",
+]
+
+[controls."CL-02.01"]
+name = "CanonicalLicenseText"
+description = "LICENSE matches canonical MIT or Apache-2.0 text."
+tags = { level = 1, domain = "CL" }
+
+[[controls."CL-02.01".passes]]
+handler = "license"
+description = "LICENSE has real content and matches canonical MIT or Apache-2.0 text."
+
+# Human review for unrecognized license text. Never auto-passes.
+[[controls."CL-02.01".passes]]
+handler = "manual"
+steps = [
+    "Open LICENSE and check whether the text is a valid license for this project.",
 ]

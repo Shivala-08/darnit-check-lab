@@ -1,0 +1,10 @@
+[fixture]
+description = "MIT text has an added restriction in the grant sentence."
+
+[labels."CL-02.01"]
+expected = "NOT_PASS"
+why = "Changed grant wording does not match canonical MIT text."
+
+[labels."OSPS-LE-03.01"]
+expected = "NOT_PASS"
+why = "Modified grant wording changes the license; human review is needed."

@@ -1,0 +1,10 @@
+[fixture]
+description = "SECURITY.md rejects an old address and gives a reporting address."
+
+[labels."CL-01.01"]
+expected = "PASS"
+why = "The file names a reporting address after rejecting another."
+
+[labels."OSPS-VM-02.01"]
+expected = "PASS"
+why = "The file gives a security contact."

@@ -1,0 +1,10 @@
+[fixture]
+description = "SECURITY.md gives only a press contact."
+
+[labels."CL-01.01"]
+expected = "NOT_PASS"
+why = "The contact is only for press enquiries."
+
+[labels."OSPS-VM-02.01"]
+expected = "FAIL"
+why = "A press contact is not a security contact."
