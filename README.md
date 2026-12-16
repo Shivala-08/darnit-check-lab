@@ -110,12 +110,18 @@ framework called `checklab`. The Darnit repository has no
 - `UNKNOWN` becomes `INCONCLUSIVE` and falls through to a manual step, which
   Darnit reports as `WARN`.
 
+Install the plugin from GitHub into the Python that has Darnit:
+
 ```sh
-uv pip install --python "$(dirname "$(readlink ~/.local/bin/darnit)")/python" -e plugin
+uv tool install "git+https://github.com/darnitdevorg/darnit"
+uv pip install --python "$(dirname "$(readlink ~/.local/bin/darnit)")/python" \
+  "darnit-checklab @ git+https://github.com/Shivala-08/darnit-check-lab.git#subdirectory=plugin"
 cd /tmp   # avoid the local checklab/ folder name when using --framework checklab
 darnit plan --framework checklab
 darnit audit --framework checklab /path/to/the-return-of-npm
 ```
+
+For a local checkout, use `-e plugin` in place of the GitHub URL.
 
 Observed results:
 

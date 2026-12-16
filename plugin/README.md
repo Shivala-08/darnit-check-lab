@@ -18,12 +18,18 @@ The verdict rules are the same as in `checklab/checks.py`:
 
 ## Install and run
 
+Install the plugin from GitHub into the Python that has Darnit:
+
 ```sh
-uv pip install --python "$(dirname "$(readlink ~/.local/bin/darnit)")/python" -e plugin
+uv tool install "git+https://github.com/darnitdevorg/darnit"
+uv pip install --python "$(dirname "$(readlink ~/.local/bin/darnit)")/python" \
+  "darnit-checklab @ git+https://github.com/Shivala-08/darnit-check-lab.git#subdirectory=plugin"
 cd /tmp   # the framework name "checklab" conflicts with the local checklab/ folder
 darnit plan --framework checklab
 darnit audit --framework checklab /path/to/repo
 ```
+
+For a local checkout instead, use `-e plugin` in place of the GitHub URL.
 
 ## Test
 
