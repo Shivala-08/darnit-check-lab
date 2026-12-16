@@ -15,25 +15,46 @@ EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 
 
 def run_handler(path: Path):
-    return security_policy_handler({}, HandlerContext(local_path=str(path), control_id="CL-01.01"))
+    return security_policy_handler(
+        {}, HandlerContext(local_path=str(path), control_id="CL-01.01")
+    )
 
 
-@pytest.mark.parametrize(
-    ("example", "expected"),
-    [
-        ("sec-missing", HandlerResultStatus.FAIL),
-        ("sec-empty", HandlerResultStatus.FAIL),
-        ("sec-heading-todo", HandlerResultStatus.FAIL),
-        ("sec-email", HandlerResultStatus.PASS),
-        ("sec-advisory", HandlerResultStatus.PASS),
-        ("sec-unknown", HandlerResultStatus.INCONCLUSIVE),
-        ("sec-negated-email", HandlerResultStatus.INCONCLUSIVE),
-    ],
-)
-def test_handler_matches_checklab_verdicts(example, expected):
+SECURITY_CASES = [
+    ("sec-missing", HandlerResultStatus.FAIL, "FILE_NOT_FOUND"),
+    ("sec-empty", HandlerResultStatus.FAIL, "EMPTY_FILE"),
+    ("sec-whitespace", HandlerResultStatus.FAIL, "EMPTY_FILE"),
+    ("sec-heading-only", HandlerResultStatus.FAIL, "PLACEHOLDER_CONTENT"),
+    ("sec-heading-todo", HandlerResultStatus.FAIL, "PLACEHOLDER_CONTENT"),
+    ("sec-email", HandlerResultStatus.PASS, "REPORTING_METHOD_FOUND"),
+    ("sec-advisory", HandlerResultStatus.PASS, "REPORTING_METHOD_FOUND"),
+    ("sec-unknown", HandlerResultStatus.INCONCLUSIVE, "CONTACT_UNCONFIRMED"),
+    ("sec-negated-email", HandlerResultStatus.INCONCLUSIVE, "CONTACT_NEGATED"),
+    ("sec-unmonitored", HandlerResultStatus.INCONCLUSIVE, "CONTACT_NEGATED"),
+    ("sec-multiple", HandlerResultStatus.PASS, "REPORTING_METHOD_FOUND"),
+    ("sec-press", HandlerResultStatus.INCONCLUSIVE, "CONTACT_NOT_FOR_REPORTS"),
+    ("sec-malformed", HandlerResultStatus.INCONCLUSIVE, "CONTACT_UNCONFIRMED"),
+    (
+        "sec-code-example",
+        HandlerResultStatus.INCONCLUSIVE,
+        "CONTACT_ONLY_IN_CODE_OR_QUOTE",
+    ),
+    ("sec-multiple-files", HandlerResultStatus.PASS, "REPORTING_METHOD_FOUND"),
+]
+
+
+@pytest.mark.parametrize(("example", "expected", "reason"), SECURITY_CASES)
+def test_handler_matches_checklab_verdicts(example, expected, reason):
     result = run_handler(EXAMPLES / example)
     assert result.status == expected
     assert result.message
+    assert result.evidence["reason_code"] == reason
+
+
+def test_handler_ignores_path_outside_control() -> None:
+    result = run_handler(EXAMPLES / "sec-negated-email")
+    assert str(EXAMPLES) not in result.message
+    assert result.evidence["file"] == "SECURITY.md"
 
 
 def test_plugin_identity_and_config():

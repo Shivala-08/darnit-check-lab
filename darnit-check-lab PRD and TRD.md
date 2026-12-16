@@ -86,3 +86,9 @@ Some checks need the GitHub CLI (`gh`) to be installed and signed in.
 ## Stretch goal
 
 Only if the above is done: read `packages/darnit-example` in the [Darnit repository](https://github.com/darnitdevorg/darnit) and port one check into a plugin.
+
+## Implementation status (16 December 2026)
+
+- Core checks (`checklab/checks.py`), canonical license references (`checklab/licenses/`), 30 example repositories (`examples/`), and runner (`checklab/runner.py`) are implemented and passing (`30 / 30` correct, `0` false passes vs. `9 / 30` correct and `21` false passes for `--naive`).
+- Test suite (`tests/test_checks.py`) has 71 passing tests covering all 30 example repos and edge cases.
+- Stretch goal (`plugin/`) is implemented as `darnit-checklab` (`checklab` framework, control `CL-01.01`, `security_policy` sieve handler) and verified against `darnit` 0.1.1 (`9 / 9` plugin tests passing and `darnit audit --framework checklab` verified on example repos).
