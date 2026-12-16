@@ -1,35 +1,47 @@
 # darnit-checklab plugin
 
-A Darnit plugin that ports the `checklab` security-policy check into Darnit.
-It is based on `packages/darnit-hello` in the Darnit repository.
+An experimental Darnit adapter for the `checklab` security-policy check.
+It adds one framework, `checklab`, with one control:
+`CL-01.01 SecurityPolicyReporting`.
 
-The plugin adds one framework, `checklab`, with one control:
+The plugin wheel includes the core `checklab` package. Its handler calls
+`checklab.checks.check_security_policy` and translates the result:
+PASS -> PASS, FAIL -> FAIL, UNKNOWN -> INCONCLUSIVE. The control then has
+a manual step, which Darnit reports as WARN.
 
-- `CL-01.01 SecurityPolicyReporting`: the repository must state a way to
-  report a vulnerability, such as an email address or an advisory link.
+## Verified status
 
-The verdict rules are the same as in `checklab/checks.py`:
+Verified locally on 16 December 2026 with `darnit-core 0.1.1` and
+`darnit 0.1.1` in a fresh Python 3.12 virtual environment from a built
+wheel:
+- `darnit plan --framework checklab` finds `CL-01.01`.
+- `sec-email` gives PASS, `sec-missing` gives FAIL.
+- `sec-unmonitored` and `sec-code-example` give WARN with a
+  manual-review message on this Darnit version.
+- `pytest plugin/tests -q` gives 18 passed in the existing Darnit tool
+  environment.
 
-| Situation | Handler result |
-| --- | --- |
-| File missing, empty, or only a heading or TODO | `FAIL` |
-| A reporting contact is named and not negated | `PASS` |
-| Real text with no confirmed reporting contact | `INCONCLUSIVE`, then a manual step |
+A fresh GitHub URL install must be repeated after the current changes
+are pushed.
 
 ## Install and run
-
-Install the plugin from GitHub into the Python that has Darnit:
 
 ```sh
 uv tool install "git+https://github.com/darnitdevorg/darnit"
 uv pip install --python "$(dirname "$(readlink ~/.local/bin/darnit)")/python" \
   "darnit-checklab @ git+https://github.com/Shivala-08/darnit-check-lab.git#subdirectory=plugin"
-cd /tmp   # the framework name "checklab" conflicts with the local checklab/ folder
+cd /tmp   # "checklab" conflicts with the checklab/ folder in the repo
 darnit plan --framework checklab
 darnit audit --framework checklab /path/to/repo
 ```
 
-For a local checkout instead, use `-e plugin` in place of the GitHub URL.
+For a local checkout, build the wheel from the repository root:
+
+```sh
+uv build --wheel plugin --out-dir /tmp/dist
+```
+
+Then install that wheel into the Python that has Darnit.
 
 ## Test
 
@@ -37,4 +49,4 @@ For a local checkout instead, use `-e plugin` in place of the GitHub URL.
 pytest plugin/tests
 ```
 
-The tests skip when `darnit` is not installed in the current Python.
+The tests skip when `darnit` is not importable in the current Python.

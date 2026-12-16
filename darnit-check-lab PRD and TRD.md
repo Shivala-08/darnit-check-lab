@@ -89,6 +89,50 @@ Only if the above is done: read `packages/darnit-example` in the [Darnit reposit
 
 ## Implementation status (16 December 2026)
 
+Implemented:
+
+- Two standalone checks, `security-policy` and `license`, each returning
+  `Result(verdict, evidence, reason_code)` with `PASS`, `FAIL` or `UNKNOWN`.
+- Reason codes separate from evidence text, for example `FILE_NOT_FOUND`,
+  `EMPTY_FILE`, `PLACEHOLDER_CONTENT`, `REPORTING_METHOD_FOUND`,
+  `CONTACT_NEGATED`, `CONTACT_NOT_FOR_REPORTS`,
+  `CONTACT_ONLY_IN_CODE_OR_QUOTE`, `CONTACT_UNCONFIRMED`,
+  `LICENSE_TEXT_MATCH` and `LICENSE_UNRECOGNIZED`.
+- Explicit security rules for negation, later invalidation or unmonitored
+  contacts, non-reporting purposes such as press or sales, malformed
+  contacts, contacts in code blocks or quotes, and multiple candidate files.
+- License matching against canonical MIT and Apache-2.0 texts stored in
+  `checklab/licenses/`, with source URLs, retrieval date and hashes. Only
+  line endings and whitespace are normalized, plus an allowance for the MIT
+  copyright line. Other text gets `UNKNOWN`.
+- 30 hand-authored fixture repositories (15 per check) and 71 tests in
+  `tests/test_checks.py`; the runner reports false passes, false fails,
+  actual UNKNOWN verdicts, other wrong verdicts and incorrect verdicts.
+- Optional plugin in `plugin/` based on `packages/darnit-hello` in the
+  Darnit source. It adds framework `checklab` and control
+  `CL-01.01 SecurityPolicyReporting`. The wheel includes the core `checklab`
+  package, and the handler maps core verdicts to Darnit PASS, FAIL and
+  INCONCLUSIVE. Verified locally with `darnit-core 0.1.1` in a fresh virtual
+  environment; 18 plugin tests pass in the existing Darnit environment.
+
+Current results on the controlled fixture set:
+
+- Naive file-exists checks: 9 of 30 correct, 21 false passes.
+- Checks with verdict rules: 30 of 30 correct, 0 false passes.
+
+Not implemented and not planned for this prototype:
+
+- Verification that a contact works or is monitored, or legal validation
+  of a license.
+- Natural-language understanding beyond the explicit tested rules.
+- Additional license types beyond canonical MIT and Apache-2.0.
+- Repository remediation, attestations, MCP tools, AI calls or a web
+  interface.
+- A fresh GitHub URL plugin install for the current working tree; this
+  must be re-run after the changes are pushed.
+
+## Implementation status (16 December 2026)
+
 - Core checks (`checklab/checks.py`), canonical license references (`checklab/licenses/`), 30 example repositories (`examples/`), and runner (`checklab/runner.py`) are implemented and passing (`30 / 30` correct, `0` false passes vs. `9 / 30` correct and `21` false passes for `--naive`).
 - Test suite (`tests/test_checks.py`) has 71 passing tests covering all 30 example repos and edge cases.
 - Stretch goal (`plugin/`) is implemented as `darnit-checklab` (`checklab` framework, control `CL-01.01`, `security_policy` sieve handler) and verified against `darnit` 0.1.1 (`9 / 9` plugin tests passing and `darnit audit --framework checklab` verified on example repos).

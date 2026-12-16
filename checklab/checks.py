@@ -248,10 +248,12 @@ def _combine(results: list[Result]) -> Result:
     return results[0]
 
 
-def check_security_policy(repo: str | Path) -> Result:
+def check_security_policy(
+    repo: str | Path, names: tuple[str, ...] = SECURITY_NAMES
+) -> Result:
     """Check that the repository states a way to report a vulnerability."""
     repo_path = Path(repo)
-    paths = _find_all(repo_path, SECURITY_NAMES)
+    paths = _find_all(repo_path, names)
     if not paths:
         return Result(FAIL, "no SECURITY.md file found", FILE_NOT_FOUND)
     results = [_check_security_file(repo_path, path) for path in paths]

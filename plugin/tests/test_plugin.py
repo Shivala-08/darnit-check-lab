@@ -51,10 +51,10 @@ def test_handler_matches_checklab_verdicts(example, expected, reason):
     assert result.evidence["reason_code"] == reason
 
 
-def test_handler_ignores_path_outside_control() -> None:
+def test_handler_does_not_expose_local_path() -> None:
     result = run_handler(EXAMPLES / "sec-negated-email")
     assert str(EXAMPLES) not in result.message
-    assert result.evidence["file"] == "SECURITY.md"
+    assert result.evidence["reason_code"] == "CONTACT_NEGATED"
 
 
 def test_plugin_identity_and_config():

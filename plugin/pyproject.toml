@@ -28,3 +28,6 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/darnit_checklab_plugin"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"../checklab" = "checklab"
