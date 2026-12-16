@@ -1,0 +1,44 @@
+# darnit-checklab — framework TOML config
+#
+# Ported from the checklab security-policy check, using the same layout as
+# packages/darnit-hello in the Darnit repository.
+
+[metadata]
+name = "checklab"
+display_name = "checklab — Security Policy Verdicts"
+version = "0.1.0"
+spec_version = "checklab v0.1"
+description = "Runs the checklab security-policy check as a Darnit control."
+
+[mcp]
+name = "checklab"
+description = "Run the checklab security-policy control."
+
+[mcp.tools.audit_checklab]
+builtin = "audit"
+description = "Run the checklab compliance audit."
+
+[controls."CL-01.01"]
+name = "SecurityPolicyReporting"
+description = "Repository states a way to report a vulnerability, such as an email or advisory link."
+tags = { level = 1, domain = "CL" }
+
+# Custom sieve handler registered in implementation.py. Returns PASS or FAIL
+# with evidence, or INCONCLUSIVE for real text with no confirmed contact.
+[[controls."CL-01.01".passes]]
+handler = "security_policy"
+files = [
+    "SECURITY.md",
+    "SECURITY.txt",
+    "SECURITY.rst",
+    ".github/SECURITY.md",
+]
+description = "SECURITY.md exists, has real content, and names a reporting contact."
+
+# Human review for unconfirmed cases. Never auto-passes.
+[[controls."CL-01.01".passes]]
+handler = "manual"
+steps = [
+    "Open SECURITY.md and check that the reporting contact is real and usable.",
+    "Confirm the policy does not tell readers not to use the listed contact.",
+]

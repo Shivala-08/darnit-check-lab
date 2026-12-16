@@ -73,7 +73,57 @@ key phrases of MIT and Apache-2.0 text, so a license with an extra
 restrictive clause can still pass. A `PASS` means "worth a human look", not
 "legally safe".
 
-## Notes
+## Darnit baseline audit
 
-- Darnit was not installed or run for this experiment. The plan suggested a
-  baseline audit of `the-return-of-npm`; this is not done yet.
+Before writing the checks, Darnit 0.1.1 was installed from source and run on
+`the-return-of-npm`:
+
+```sh
+uv tool install git+https://github.com/darnitdevorg/darnit
+darnit audit /path/to/the-return-of-npm
+```
+
+Result: `Total: 64 | Pass: 11 | Fail: 15 | Warn: 15 | N/A: 0 | Error: 3 | Pending: 20`.
+
+What this showed:
+
+- `OSPS-VM-02.01` (HasSecurityPolicy) failed: none of the required files
+  were found, because the repository has no `SECURITY.md`. This is a true
+  fail, not a false pass.
+- `OSPS-LE-03.01` (license file) passed: the repository has a `LICENSE`
+  file. This check is a pattern match on file content, so a file with the
+  wrong text could still pass. This is the kind of gap `checklab` tests.
+- 15 checks failed for missing files or branch protection settings, 15 gave
+  warnings for manual review, 3 gave errors (`zizmor` not installed, and
+  GitHub auth missing the `read:user` scope), and 20 were pending because
+  they need an LLM consultation.
+
+## Darnit plugin (stretch goal)
+
+The `plugin/` directory ports the security-policy check into a Darnit
+framework called `checklab`. The Darnit repository has no
+`packages/darnit-example`, so the plugin is based on `packages/darnit-hello`.
+
+- One control: `CL-01.01 SecurityPolicyReporting`.
+- A custom sieve handler, `security_policy`, uses the same verdict rules as
+  `checklab/checks.py`.
+- `UNKNOWN` becomes `INCONCLUSIVE` and falls through to a manual step, which
+  Darnit reports as `WARN`.
+
+```sh
+uv pip install --python "$(dirname "$(readlink ~/.local/bin/darnit)")/python" -e plugin
+cd /tmp   # avoid the local checklab/ folder name when using --framework checklab
+darnit plan --framework checklab
+darnit audit --framework checklab /path/to/the-return-of-npm
+```
+
+Observed results:
+
+| Repository | Result |
+| --- | --- |
+| `the-return-of-npm` | `CL-01.01: FAIL - no SECURITY.md file found` |
+| `examples/sec-email` | `CL-01.01: PASS - SECURITY.md names a reporting way: email security@example.com` |
+| `examples/sec-negated-email` | `CL-01.01: WARN - SECURITY.md mentions a contact, but it is negated or not a reporting way` |
+
+Run `pytest plugin/tests` with a Python that has Darnit installed. The plugin
+tests skip when `darnit` is not importable.
