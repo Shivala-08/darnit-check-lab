@@ -32,6 +32,23 @@ class ChecklabImplementation:
     def get_framework_config_path(self) -> Path | None:
         return Path(__file__).parent / "checklab.toml"
 
+    # Legacy protocol members required by darnit-core 0.1.1 on PyPI.
+    # Controls come from checklab.toml, so these return empty data.
+    def get_all_controls(self) -> list:
+        return []
+
+    def get_controls_by_level(self, level: int) -> list:
+        return []
+
+    def get_rules_catalog(self) -> dict:
+        return {}
+
+    def get_remediation_registry(self) -> dict:
+        return {}
+
+    def register_controls(self) -> None:
+        return None
+
     def register_handlers(self) -> None:
         import inspect
 
