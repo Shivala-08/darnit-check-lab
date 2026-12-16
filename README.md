@@ -1,8 +1,7 @@
 # darnit-check-lab
 
-A small Python experiment that tests whether compliance checks give false passes. It was
-built for a Darnit mentorship application (OpenSSF, LFX); it is not part of Darnit or a
-replacement for it.
+A small Python experiment that tests whether compliance checks give false passes. Built
+for a Darnit mentorship application (OpenSSF, LFX); it is not part of Darnit or a replacement.
 
 ## Why
 
